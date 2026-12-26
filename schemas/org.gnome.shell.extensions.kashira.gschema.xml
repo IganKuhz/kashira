@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.kashira" path="/org/gnome/shell/extensions/kashira/">
+    <key type="b" name="accent-tint">
+      <default>false</default>
+      <summary>Tint GTK4 and libadwaita applications with the system accent color</summary>
+    </key>
+    <key type="s" name="transparency-preset">
+      <default>'misty'</default>
+      <summary>Transparency preset for GTK4 surfaces</summary>
+    </key>
+    <key type="s" name="bms-blur-preset">
+      <default>'frosted'</default>
+      <summary>Blur My Shell pipeline preset for application windows</summary>
+    </key>
+    <key type="s" name="bms-apps-state">
+      <default>''</default>
+      <summary>Saved Blur My Shell values for conditional restoration</summary>
+    </key>
+  </schema>
+</schemalist>
