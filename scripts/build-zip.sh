@@ -15,7 +15,7 @@ glib-compile-schemas --strict --targetdir="$(mktemp -d)" schemas
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
-cp -r metadata.json LICENSE README.md ./*.js themes schemas "$STAGE/"
+cp -r metadata.json LICENSE ./*.js themes schemas "$STAGE/"
 rm -f "$STAGE/schemas/gschemas.compiled"
 
 mkdir -p "$OUT"

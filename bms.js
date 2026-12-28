@@ -1,8 +1,9 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import {BLUR_METHOD} from './config.js';
 
-// Blur My Shell provides the window and menu blur for all applications.
-// Users manage excluded applications in Blur My Shell settings.
+// Blur My Shell provides window and menu blur. Kashira manages its application
+// whitelist in GTK4 mode; the blacklist always belongs to the user.
 export const BMS_UUID = 'blur-my-shell@aunetx';
 const BMS_SCHEMA = 'org.gnome.shell.extensions.blur-my-shell';
 
@@ -13,6 +14,20 @@ export const BMS_PRESETS = [
     {id: 'liquid', label: 'Glacial Veil', name: 'Glacial Veil', fallbackId: 'pipeline_glacial_veil'},
 ];
 export const DEFAULT_BMS_PRESET = 'frosted';
+
+// GTK4 fallback windows agreed for Blur My Shell. Zed is intentionally excluded.
+export const GTK4_FALLBACK_APPS = [
+    'io.github.nozwock.Packet',
+    'com.vixalien.sticky',
+    'gnome-disks',
+    'com.usebottles.bottles',
+    'org.gnome.Boxes',
+    'io.gitlab.adhami3310.Converter',
+    'org.gnome.Extensions',
+    'org.mozilla.firefox',
+    'it.mijorus.gearlever',
+    'app.zen_browser.zen',
+];
 
 export function getBmsPreset(id) {
     return BMS_PRESETS.find(preset => preset.id === id)
@@ -64,7 +79,7 @@ function loadBlurMyShell() {
         throw new Error('This Blur My Shell version does not support the applications component.');
     const bms = new Gio.Settings({settings_schema: schema});
     const apps = bms.get_child('applications');
-    for (const key of [...BMS_KEYS, 'pipeline'])
+    for (const key of [...BMS_KEYS, 'pipeline', 'whitelist'])
         if (!apps.settings_schema.has_key(key))
             throw new Error(`This Blur My Shell version does not support applications/${key}.`);
     return {bms, apps};
@@ -167,6 +182,35 @@ export function getCurrentBmsPreset() {
     }
 }
 
+function readBmsAppsState(settings) {
+    const raw = settings.get_string('bms-apps-state');
+    if (!raw) return [];
+    try {
+        const changes = JSON.parse(raw);
+        const types = Object.fromEntries([
+            ...Object.entries(BMS_SETTINGS).map(([key, value]) => [key, value.get_type_string()]),
+            ['pipeline', 's'], ['whitelist', 'as'],
+        ]);
+        if (!Array.isArray(changes)) throw new Error('expected an array');
+        const seen = new Set();
+        for (const change of changes) {
+            if (!change || typeof change !== 'object' || Array.isArray(change) ||
+                !Object.hasOwn(types, change.key) || seen.has(change.key) ||
+                (change.before !== null && typeof change.before !== 'string') ||
+                typeof change.applied !== 'string')
+                throw new Error('invalid or duplicate entry');
+            const type = new GLib.VariantType(types[change.key]);
+            GLib.Variant.parse(type, change.applied, null, null);
+            if (change.before !== null)
+                GLib.Variant.parse(type, change.before, null, null);
+            seen.add(change.key);
+        }
+        return changes;
+    } catch (error) {
+        throw new Error(`Invalid saved Blur My Shell restoration state; no settings were changed: ${error.message}`);
+    }
+}
+
 function restoreChange(apps, change) {
     if (!apps.settings_schema.has_key(change.key)) return;
     if (!apps.get_value(change.key)
@@ -180,34 +224,35 @@ function restoreChange(apps, change) {
         throw new Error(`Cannot restore applications/${change.key}`);
 }
 
-// Enable window blur through Blur My Shell for every application. This records
-// the previous values first so restoreBmsApps can return them conditionally.
-export function applyBmsApps(settings) {
+// Configure BMS for all eligible apps in BMS mode or for the GTK4 fallback scope.
+// Only GTK4 manages the fallback whitelist; BMS mode restores its prior value.
+// The blacklist always belongs to the user.
+export function applyBmsApps(settings, method = BLUR_METHOD.BMS) {
+    const changes = readBmsAppsState(settings);
     const {bms, apps} = loadBlurMyShell();
-    const preset = getBmsPreset(settings.get_string('bms-blur-preset'));
+    const hybrid = method === BLUR_METHOD.GTK4;
+    const preset = getBmsPreset(hybrid ? DEFAULT_BMS_PRESET : settings.get_string('bms-blur-preset'));
     const pipelineIds = ensurePresetPipelines(bms);
     const pipelineId = pipelineIds[preset.id];
     const targets = {
         ...BMS_SETTINGS,
         pipeline: new GLib.Variant('s', pipelineId),
     };
+    if (hybrid) {
+        targets['enable-all'] = new GLib.Variant('b', false);
+        targets.whitelist = new GLib.Variant('as', GTK4_FALLBACK_APPS);
+    }
     // Keep the original restoration state, adding entries only
     // for settings this version changes that were not recorded before.
-    const changes = JSON.parse(settings.get_string('bms-apps-state') || '[]');
-    const added = new Set();
     let stateChanged = false;
-    // Release settings that older builds managed and this build no longer
-    // changes, restoring our applied value only if the user has not changed it.
+    const released = [];
+    // Release keys no longer managed by the selected method.
     for (let index = changes.length - 1; index >= 0; index--) {
         const change = changes[index];
         if (Object.hasOwn(targets, change.key)) continue;
-        try {
-            restoreChange(apps, change);
-            changes.splice(index, 1);
-            stateChanged = true;
-        } catch (error) {
-            console.error(`[Kashira] ${error.message}`);
-        }
+        released.push(change);
+        changes.splice(index, 1);
+        stateChanged = true;
     }
     for (const [key, target] of Object.entries(targets)) {
         const change = changes.find(item => item.key === key);
@@ -222,6 +267,10 @@ export function applyBmsApps(settings) {
         if (!apps.is_writable(key))
             throw new Error(`Blur My Shell setting is locked: applications/${key}`);
         if (change) {
+            if (!apps.get_value(key).equal(GLib.Variant.parse(null, change.applied, null, null))) {
+                change.before = apps.get_user_value(key)?.print(true) ?? null;
+                stateChanged = true;
+            }
             if (change.applied !== applied) {
                 change.applied = applied;
                 stateChanged = true;
@@ -230,22 +279,26 @@ export function applyBmsApps(settings) {
             changes.push({key,
                 before: apps.get_user_value(key)?.print(true) ?? null,
                 applied});
-            added.add(key);
             stateChanged = true;
         }
     }
-    if (stateChanged && !settings.set_string('bms-apps-state', JSON.stringify(changes)))
-        throw new Error('Could not save the Blur My Shell restoration state.');
-    const failed = Object.entries(targets)
-        .filter(([key, target]) => !apps.get_value(key).equal(target) && !apps.set_value(key, target))
-        .map(([key]) => key);
-    if (failed.length) {
-        // Entries created in this run describe values that never changed.
-        const unchanged = failed.filter(key => added.has(key));
-        const kept = changes.filter(change => !unchanged.includes(change.key));
-        if (kept.length !== changes.length && !settings.set_string('bms-apps-state', JSON.stringify(kept)))
+    settings.delay();
+    apps.delay();
+    try {
+        for (const change of released)
+            restoreChange(apps, change);
+        for (const [key, target] of Object.entries(targets)) {
+            if (!apps.get_value(key).equal(target) && !apps.set_value(key, target))
+                throw new Error(`Could not apply Blur My Shell setting: applications/${key}`);
+        }
+        if (stateChanged && !settings.set_string('bms-apps-state', JSON.stringify(changes)))
             throw new Error('Could not save the Blur My Shell restoration state.');
-        throw new Error(`Could not apply Blur My Shell setting: applications/${failed[0]}`);
+        settings.apply();
+        apps.apply();
+    } catch (error) {
+        settings.revert();
+        apps.revert();
+        throw error;
     }
     // Flush dconf writes: short-lived processes exit without a main loop.
     Gio.Settings.sync();
@@ -256,28 +309,23 @@ export function applyBmsApps(settings) {
 // only the applied value changes, so a later manual BMS change is preserved.
 export function setBmsAppsPreset(settings, presetId) {
     const preset = getBmsPreset(presetId);
+    const changes = readBmsAppsState(settings);
     const {bms, apps} = loadBlurMyShell();
     const pipelineIds = ensurePresetPipelines(bms);
     const target = new GLib.Variant('s', pipelineIds[preset.id]);
     if (apps.get_value('pipeline').equal(target)) {
-        const stateText = settings.get_string('bms-apps-state');
-        if (stateText) {
-            const changes = JSON.parse(stateText);
-            const change = changes.find(item => item.key === 'pipeline');
-            const applied = target.print(true);
-            if (change && change.applied !== applied) {
-                change.applied = applied;
-                if (!settings.set_string('bms-apps-state', JSON.stringify(changes)))
-                    throw new Error('Could not save the Blur My Shell restoration state.');
-                Gio.Settings.sync();
-            }
+        const change = changes.find(item => item.key === 'pipeline');
+        const applied = target.print(true);
+        if (change && change.applied !== applied) {
+            change.applied = applied;
+            if (!settings.set_string('bms-apps-state', JSON.stringify(changes)))
+                throw new Error('Could not save the Blur My Shell restoration state.');
+            Gio.Settings.sync();
         }
         return;
     }
     if (!apps.is_writable('pipeline'))
         throw new Error('Blur My Shell setting is locked: applications/pipeline');
-    const previousState = settings.get_string('bms-apps-state');
-    const changes = JSON.parse(previousState || '[]');
     const applied = target.print(true);
     const change = changes.find(item => item.key === 'pipeline');
     if (change) {
@@ -289,12 +337,19 @@ export function setBmsAppsPreset(settings, presetId) {
             applied,
         });
     }
-    if (!settings.set_string('bms-apps-state', JSON.stringify(changes)))
-        throw new Error('Could not save the Blur My Shell restoration state.');
-    if (!apps.set_value('pipeline', target)) {
-        if (!settings.set_string('bms-apps-state', previousState))
-            console.error('[Kashira] could not roll back the Blur My Shell restoration state');
-        throw new Error('Could not apply Blur My Shell setting: applications/pipeline');
+    settings.delay();
+    apps.delay();
+    try {
+        if (!settings.set_string('bms-apps-state', JSON.stringify(changes)))
+            throw new Error('Could not save the Blur My Shell restoration state.');
+        if (!apps.set_value('pipeline', target))
+            throw new Error('Could not apply Blur My Shell setting: applications/pipeline');
+        settings.apply();
+        apps.apply();
+    } catch (error) {
+        settings.revert();
+        apps.revert();
+        throw error;
     }
     Gio.Settings.sync();
 }
@@ -303,7 +358,7 @@ export function setBmsAppsPreset(settings, presetId) {
 // applied, leaving any later user change in place. Our pipeline entries stay
 // in the pipelines dictionary, inert while unreferenced.
 export function restoreBmsApps(settings) {
-    const changes = JSON.parse(settings.get_string('bms-apps-state') || '[]');
+    const changes = readBmsAppsState(settings);
     // Without Blur My Shell its settings are gone too; only the record is cleared.
     if (changes.length && findBlurMyShellDir()) {
         const {apps} = loadBlurMyShell();

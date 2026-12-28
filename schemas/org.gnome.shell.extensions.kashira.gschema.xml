@@ -9,6 +9,34 @@
       <default>'misty'</default>
       <summary>Transparency preset for GTK4 surfaces</summary>
     </key>
+    <key type="b" name="translucent-content">
+      <default>false</default>
+      <summary>Use the active transparency preset for content panes</summary>
+    </key>
+    <key type="b" name="translucent-window">
+      <default>true</default>
+      <summary>Apply transparency to windows and integrated navigation</summary>
+    </key>
+    <key type="b" name="translucent-raised-bars">
+      <default>true</default>
+      <summary>Apply transparency to raised bars</summary>
+    </key>
+    <key type="b" name="translucent-popovers">
+      <default>true</default>
+      <summary>Apply transparency to menus and popovers</summary>
+    </key>
+    <key type="b" name="translucent-dialogs">
+      <default>true</default>
+      <summary>Apply transparency to eligible dialogs and sheets</summary>
+    </key>
+    <key type="s" name="blur-method">
+      <choices>
+        <choice value="bms"/>
+        <choice value="gtk"/>
+      </choices>
+      <default>'bms'</default>
+      <summary>Window blur provider</summary>
+    </key>
     <key type="s" name="bms-blur-preset">
       <default>'frosted'</default>
       <summary>Blur My Shell pipeline preset for application windows</summary>

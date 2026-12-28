@@ -1,0 +1,26 @@
+/* Match the translucent surfaces in gtk4.css. The compositor controls the
+ * external blur radius; the filter requests the backdrop region. */
+@media (prefers-contrast: no-preference) {
+    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message):not(.ptyxis-window):not(.popup):not(.solid-csd):not(.ssd-frame):not(.osd):not(.devel):not(.dialog) {
+        backdrop-filter: var(--ag-native-window-blur, none);
+    }
+
+    /* Ptyxis keeps its profile opacity and palette, including solid CSD.
+     * Request only the backdrop blur on its main window. */
+    window.ptyxis-window:not(.fullscreen):not(.popup):not(.ssd-frame):not(.osd):not(.devel):not(.dialog) {
+        backdrop-filter: var(--ag-native-window-blur, none);
+    }
+
+    .osd {
+        --ag-native-popover-blur: none;
+    }
+
+    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message):not(.ptyxis-window):not(.solid-csd):not(.osd):not(.devel) popover:not(.osd):not(.touch-selection):not(.magnifier) > contents {
+        backdrop-filter: var(--ag-native-popover-blur, none);
+    }
+
+    window.dialog:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message):not(.ptyxis-window):not(.popup):not(.solid-csd):not(.ssd-frame):not(.osd):not(.devel),
+    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message):not(.ptyxis-window):not(.osd):not(.devel) dialog-host > dialog.background:not(.about):not(.alert):not(.view):not(.osd) sheet {
+        backdrop-filter: var(--ag-native-dialog-blur, none);
+    }
+}

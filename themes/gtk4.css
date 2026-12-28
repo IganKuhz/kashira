@@ -15,12 +15,13 @@
     --ag-opacity-raised: 0.85;    /* Raised top and bottom bars — Default: 0.85 */
     --ag-opacity-properties: 0.80;/* Embedded sheets in .view windows — Default: 0.80 */
     --ag-opacity-osd: 0.70;       /* On-screen display popovers — Default: 0.70 */
-
-    /* Application-specific surfaces */
-    --ag-opacity-display: 0.10;   /* Calculator display overlay — Default: 0.10 */
 }
 
 /* Window glass: keep alpha independent of the window blur. */
+window.dialog {
+    --ag-opacity-window: var(--ag-opacity-dialog);
+}
+
 window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message):not(.ptyxis-window):not(.popup):not(.solid-csd):not(.ssd-frame):not(.osd):not(.devel) {
     background-color: alpha(@window_bg_color, var(--ag-opacity-window));
     background-image: none;
@@ -91,7 +92,8 @@ list.navigation-sidebar:not(.background):not(.boxed-list):not(.boxed-list-separa
     background-image: none;
 }
 
-/* Content and empty states: the main reading/editing surface stays solid. */
+/* Content and empty states: the main reading/editing surface stays solid by
+ * default; optional translucent content areas use the active preset opacity. */
 statuspage {
     background-color: transparent;
     background-image: none;
@@ -102,6 +104,23 @@ statuspage {
 .content-pane:not(.overlay-pane):not(.sidebar-pane) columnview,
 .content-pane:not(.overlay-pane):not(.sidebar-pane) listview:not(.boxed-list):not(.boxed-list-separate):not(.nested):not(.inline) {
     background-color: @view_bg_color;
+}
+
+@media (prefers-contrast: no-preference) {
+    window.fullscreen {
+        --ag-content-bg-color: @view_bg_color;
+    }
+
+    /* Paint the reading surface once, above the window glass. */
+    .content-pane:not(.overlay-pane):not(.sidebar-pane) {
+        background-color: var(--ag-content-bg-color, @view_bg_color);
+    }
+
+    window:not(.fullscreen) .content-pane:not(.overlay-pane):not(.sidebar-pane) gridview,
+    window:not(.fullscreen) .content-pane:not(.overlay-pane):not(.sidebar-pane) columnview,
+    window:not(.fullscreen) .content-pane:not(.overlay-pane):not(.sidebar-pane) listview:not(.boxed-list):not(.boxed-list-separate):not(.nested):not(.inline) {
+        background-color: transparent;
+    }
 }
 
 /* The middle pane of a three-pane layout has its own semantic palette. */
@@ -120,8 +139,6 @@ appchooser > stack > scrolledwindow {
     background-image: none;
 }
 
-/* Expander rows and their corners use the native libadwaita styling. */
-
 /* Popovers: separate the alpha surface from the palette. Ptyxis owns its colors,
  * including profile-dependent menu foregrounds and backgrounds. Popovers
  * outside a known window retain their native background. */
@@ -138,11 +155,13 @@ window.solid-csd:not(.ptyxis-window) popover:not(.osd):not(.touch-selection):not
 }
 
 /* Popovers inside OSD containers retain their dark palette. */
-window:not(.ptyxis-window).osd popover:not(.osd):not(.touch-selection):not(.magnifier) > contents,
-window:not(.ptyxis-window).osd popover:not(.osd):not(.touch-selection):not(.magnifier) > arrow,
-window:not(.ptyxis-window) .osd popover:not(.osd):not(.touch-selection):not(.magnifier) > contents,
-window:not(.ptyxis-window) .osd popover:not(.osd):not(.touch-selection):not(.magnifier) > arrow {
-    background-color: rgba(0, 0, 0, var(--ag-opacity-osd));
+@media (prefers-contrast: no-preference) {
+    window:not(.ptyxis-window).osd popover:not(.osd):not(.touch-selection):not(.magnifier) > contents,
+    window:not(.ptyxis-window).osd popover:not(.osd):not(.touch-selection):not(.magnifier) > arrow,
+    window:not(.ptyxis-window) .osd popover:not(.osd):not(.touch-selection):not(.magnifier) > contents,
+    window:not(.ptyxis-window) .osd popover:not(.osd):not(.touch-selection):not(.magnifier) > arrow {
+        background-color: rgba(0, 0, 0, var(--ag-opacity-osd));
+    }
 }
 
 /* Keep native About and alert backgrounds and native modal dimming.
@@ -152,14 +171,43 @@ window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.a
     background-image: none;
 }
 
+/* Semantic cards and grouped lists keep Adwaita's token, radii, shadows and
+ * states. The generated tokens supply a 65% light / 70% dark card layer over
+ * each surface's semantic base when that surface is translucent, and the
+ * native token when it is not. */
+@media (prefers-contrast: no-preference) {
+    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message):not(.ptyxis-window):not(.popup):not(.solid-csd):not(.ssd-frame):not(.osd):not(.devel):not(.dialog) {
+        --card-bg-color: var(--ag-card-window-bg, @card_bg_color);
+    }
+
+    window.dialog:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message):not(.ptyxis-window):not(.popup):not(.solid-csd):not(.ssd-frame):not(.osd):not(.devel) {
+        --card-bg-color: var(--ag-card-dialog-bg, @card_bg_color);
+    }
+
+    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message):not(.ptyxis-window):not(.popup):not(.solid-csd):not(.ssd-frame):not(.osd):not(.devel) .content-pane:not(.overlay-pane):not(.sidebar-pane) {
+        --card-bg-color: var(--ag-card-view-bg, @card_bg_color);
+    }
+
+    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message):not(.ptyxis-window):not(.popup):not(.solid-csd):not(.ssd-frame):not(.osd):not(.devel) dialog-host > dialog.background:not(.about):not(.alert):not(.view):not(.osd) sheet {
+        --card-bg-color: var(--ag-card-dialog-bg, @card_bg_color);
+    }
+
+    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message):not(.ptyxis-window):not(.popup):not(.solid-csd):not(.ssd-frame):not(.osd):not(.devel) popover:not(.osd):not(.touch-selection):not(.magnifier) {
+        --card-bg-color: var(--ag-card-popover-bg, @card_bg_color);
+    }
+}
+
 /* Application overrides */
 
-/* Ptyxis — keep the terminal profile's native palette and background opacity.
- * The app also owns remote, container and superuser header colors. */
-
-/* Nautilus — main header */
-window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message).view:not(.ptyxis-window):not(.popup):not(.solid-csd):not(.ssd-frame):not(.osd):not(.devel):not(.selection-mode) taboverview overlay-split-view > widget.content-pane > toolbarview:not(.note-window) > .top-bar headerbar:not(.osd):not(.fullscreen-osd):not(.selection-mode) {
-    background-color: @view_bg_color;
+/* Nautilus — the header and file views share the content pane's backing. */
+@media (prefers-contrast: no-preference) {
+    /* Include the raised backdrop state to override the generic toolbar tint. */
+    window.view:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message):not(.ptyxis-window):not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) taboverview overlay-split-view > widget.content-pane > toolbarview:not(.note-window) > .top-bar:not(.osd):not(.selection-mode),
+    window.view:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message):not(.ptyxis-window):not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) taboverview overlay-split-view > widget.content-pane > toolbarview:not(.note-window) > .top-bar.raised:not(.osd):not(.selection-mode):backdrop,
+    window.view:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message):not(.ptyxis-window):not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) taboverview overlay-split-view > widget.content-pane > toolbarview:not(.note-window) > .top-bar:not(.osd):not(.selection-mode) headerbar:not(.osd):not(.fullscreen-osd):not(.selection-mode) {
+        background-color: transparent;
+        background-image: none;
+    }
 }
 
 /* Sticky — the overview uses the global alpha fallback, with window blur
@@ -168,28 +216,6 @@ window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.a
 window.notes-window listview.notes-box {
     background-color: transparent;
     background-image: none;
-}
-
-/* Preserve native calculator colors in high contrast. */
-@media (prefers-contrast: no-preference) {
-    /* Calculator — display and input */
-    box.card.display-container,
-    .display-container scrolledwindow,
-    .display-container viewport,
-    .display-container list:not(.boxed-list):not(.boxed-list-separate):not(.nested):not(.inline),
-    .display-container listview:not(.boxed-list):not(.boxed-list-separate):not(.nested):not(.inline),
-    mathdisplay,
-    mathdisplay box,
-    mathdisplay textview,
-    mathdisplay textview text,
-    mathdisplay entry {
-        background-color: transparent;
-        background-image: none;
-    }
-
-    mathdisplay textview {
-        background-color: alpha(@view_bg_color, var(--ag-opacity-display));
-    }
 }
 
 /* Builder — editor and sidebar */
@@ -201,23 +227,25 @@ window.notes-window listview.notes-box {
     background: transparent;
 }
 
-/* Loupe — restore the wide image layout glass, including the empty state. */
-window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message) toolbarview:not(.note-window) > multi-layout-view > overlay-split-view > widget.content-pane:not(.overlay-pane):not(.sidebar-pane) {
-    background-color: transparent;
-    background-image: none;
+/* Loupe — keep the image canvas glass in wide and compact layouts. */
+@media (prefers-contrast: no-preference) {
+    window:not(.fullscreen) toolbarview > multi-layout-view > overlay-split-view > widget.content-pane:not(.overlay-pane):not(.sidebar-pane),
+    window:not(.fullscreen) .image-view,
+    window:not(.fullscreen) imageview {
+        background-color: transparent;
+        background-image: none;
+    }
 }
 
-/* Papers: protect the document canvas in wide and compact layouts.
- * Keep navigation and the empty view separate from the reading surface. */
-window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message) toastoverlay > stack > * > overlay-split-view > widget.content-pane,
-window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message) toastoverlay > stack > * > overlay-split-view > widget:not(.sidebar-pane):not(.overlay-pane) > toolbarview {
-    background-color: @view_bg_color;
+/* Papers: the wide .content-pane already paints the backing. In the compact
+ * layout, use the toolbarview only when its wrapper has no content pane class. */
+window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message) toastoverlay > stack > * > overlay-split-view > widget:not(.content-pane):not(.sidebar-pane):not(.overlay-pane) > toolbarview {
+    background-color: var(--ag-content-bg-color, @view_bg_color);
     background-image: none;
 }
 
 /* Application-specific refinements, only in normal contrast. */
 @media (prefers-contrast: no-preference) {
-
     /* Attached normal dialogs in view windows (e.g. Nautilus Properties).
      * The sheet is inside the parent surface, not a separate Wayland window.
      * A lighter alpha makes the dimmed parent visible. Keep dimming, outline,
@@ -241,27 +269,30 @@ window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.a
     }
 
     /* Nautilus file chooser portal — its split view has an opaque .view
-     * background, unlike the ordinary Nautilus window. Clear the chrome
-     * layers and each toolbarview's top/bottom bars only in the chooser,
-     * and keep the actual file area solid. In a collapsed layout the main
-     * pane has no .content-pane class; the overlay sidebar must keep its
-     * native surface. */
+     * background, unlike the ordinary Nautilus window. Clear the enclosing
+     * chrome and give the right pane's bars and file area one content surface.
+     * In a collapsed layout the main pane has no .content-pane class; the
+     * overlay sidebar must keep its native surface. */
     window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message).nautilus-file-chooser:not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) overlay-split-view.view,
     window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message).nautilus-file-chooser:not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) overlay-split-view.view > widget:not(.sidebar-pane):not(.overlay-pane),
-    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message).nautilus-file-chooser:not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) overlay-split-view.view > widget:not(.overlay-pane) > toolbarview:not(.note-window),
-    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message).nautilus-file-chooser:not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) overlay-split-view.view > widget:not(.overlay-pane) > toolbarview:not(.note-window) > .top-bar:not(.osd):not(.selection-mode),
-    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message).nautilus-file-chooser:not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) overlay-split-view.view > widget:not(.overlay-pane) > toolbarview:not(.note-window) > .bottom-bar:not(.osd):not(.selection-mode),
-    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message).nautilus-file-chooser:not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) overlay-split-view.view > widget:not(.overlay-pane) > toolbarview:not(.note-window) > .top-bar:not(.osd):not(.selection-mode):backdrop,
-    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message).nautilus-file-chooser:not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) overlay-split-view.view > widget:not(.overlay-pane) > toolbarview:not(.note-window) > .bottom-bar:not(.osd):not(.selection-mode):backdrop {
+    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message).nautilus-file-chooser:not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) overlay-split-view.view > widget:not(.overlay-pane) > toolbarview:not(.note-window) {
         background-color: transparent;
         background-image: none;
     }
 
+    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message).nautilus-file-chooser:not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) overlay-split-view.view > widget:not(.sidebar-pane):not(.overlay-pane) > toolbarview:not(.note-window) > .top-bar:not(.osd):not(.selection-mode),
+    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message).nautilus-file-chooser:not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) overlay-split-view.view > widget:not(.sidebar-pane):not(.overlay-pane) > toolbarview:not(.note-window) > .bottom-bar:not(.osd):not(.selection-mode),
+    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message).nautilus-file-chooser:not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) overlay-split-view.view > widget:not(.sidebar-pane):not(.overlay-pane) > toolbarview:not(.note-window) > .top-bar:not(.osd):not(.selection-mode):backdrop,
+    window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message).nautilus-file-chooser:not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) overlay-split-view.view > widget:not(.sidebar-pane):not(.overlay-pane) > toolbarview:not(.note-window) > .bottom-bar:not(.osd):not(.selection-mode):backdrop {
+        background-color: var(--ag-content-bg-color, @view_bg_color);
+        background-image: none;
+    }
+
     /* Nautilus places its file slot in an AdwBin (CSS node "widget").
-     * This single solid backing also covers empty, loading and error
+     * This single content backing also covers empty, loading and error
      * states, independently of grid/list mode and the file filters. */
     window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message).nautilus-file-chooser:not(.popup):not(.solid-csd):not(.ssd-frame):not(.devel):not(.osd):not(.selection-mode) overlay-split-view.view > widget:not(.sidebar-pane):not(.overlay-pane) > toolbarview:not(.note-window) > widget:not(.top-bar):not(.bottom-bar) {
-        background-color: var(--view-bg-color, @view_bg_color);
+        background-color: var(--ag-content-bg-color, @view_bg_color);
         background-image: none;
     }
 

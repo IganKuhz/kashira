@@ -20,27 +20,20 @@ function extensionStateKey(value) {
     return state === EXTENSION_STATE_ENABLED ? 'enabled' : 'disabled';
 }
 
+function enabledInShellSettings(shell, uuid) {
+    return !shell || (!shell.get_boolean('disable-user-extensions') &&
+        shell.get_strv('enabled-extensions').includes(uuid) &&
+        !shell.get_strv('disabled-extensions').includes(uuid));
+}
+
 function isExtensionEnabled() {
-    const shell = shellSettings();
-    if (!shell)
-        return true;
-    if (shell.get_boolean('disable-user-extensions'))
-        return false;
-    return shell.get_strv('enabled-extensions').includes(EXTENSION_UUID)
-        && !shell.get_strv('disabled-extensions').includes(EXTENSION_UUID);
+    return enabledInShellSettings(shellSettings(), EXTENSION_UUID);
 }
 
 function blurMyShellState() {
     if (!findBlurMyShellDir())
         return 'missing';
-    const shell = shellSettings();
-    if (!shell)
-        return 'enabled';
-    if (shell.get_boolean('disable-user-extensions'))
-        return 'disabled';
-    const enabled = shell.get_strv('enabled-extensions').includes(BMS_UUID);
-    const disabled = shell.get_strv('disabled-extensions').includes(BMS_UUID);
-    return enabled && !disabled ? 'enabled' : 'disabled';
+    return enabledInShellSettings(shellSettings(), BMS_UUID) ? 'enabled' : 'disabled';
 }
 
 function queryBlurMyShellState(callback) {
