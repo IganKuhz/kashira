@@ -139,8 +139,8 @@ appchooser > stack > scrolledwindow {
     background-image: none;
 }
 
-/* Popovers: separate the alpha surface from the palette. Ptyxis owns its colors,
- * including profile-dependent menu foregrounds and backgrounds. Popovers
+/* Popovers: separate the alpha surface from the palette. Ptyxis uses a
+ * profile-aware rule below for menu backgrounds. Popovers
  * outside a known window retain their native background. */
 window:not(.ptyxis-window) popover:not(.osd):not(.touch-selection):not(.magnifier) > contents,
 window:not(.ptyxis-window) popover:not(.osd):not(.touch-selection):not(.magnifier) > arrow {
@@ -148,7 +148,17 @@ window:not(.ptyxis-window) popover:not(.osd):not(.touch-selection):not(.magnifie
     background-image: none;
 }
 
-/* Solid-CSD popovers: preserve native Ptyxis colors. */
+/* Ptyxis owns its palette, including menu foregrounds and backgrounds.
+ * Apply only alpha to its semantic background, including solid-CSD windows. */
+@media (prefers-contrast: no-preference) {
+    window.ptyxis-window:not(.fullscreen):not(.osd) popover:not(.osd):not(.touch-selection):not(.magnifier) > contents,
+    window.ptyxis-window:not(.fullscreen):not(.osd) popover:not(.osd):not(.touch-selection):not(.magnifier) > arrow {
+        background-color: alpha(var(--popover-bg-color, @popover_bg_color), var(--ag-opacity-popover));
+        background-image: none;
+    }
+}
+
+/* Other solid-CSD popovers retain an opaque background. */
 window.solid-csd:not(.ptyxis-window) popover:not(.osd):not(.touch-selection):not(.magnifier) > contents,
 window.solid-csd:not(.ptyxis-window) popover:not(.osd):not(.touch-selection):not(.magnifier) > arrow {
     background-color: @popover_bg_color;

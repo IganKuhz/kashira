@@ -2,12 +2,26 @@
 
 Version history for the Kashira GNOME Shell extension.
 
-## Unreleased
+## 1.1.1 - 2026-12-28
+
+### Fixed
+
+- Enabled transparency and native backdrop blur for Ptyxis popovers, including solid-CSD windows.
+- Preserved Ptyxis profile-owned popover background and foreground colors while applying the selected Popovers opacity.
+- Kept Ptyxis menus native in fullscreen and High Contrast.
 
 ### Documentation
 
-- Added this version-by-version changelog and a latest-changes section in the README.
-- Simplified the README title to Kashira.
+- Simplified the README and presented Kashira as a GNOME Shell extension.
+- Documented preset opacity values in the transparency guide.
+- Updated the transparency guide for Ptyxis popover behavior.
+- Added the version-by-version changelog and latest-changes section in the README.
+
+### Tests
+
+- Added GTK regression coverage for Ptyxis popover colors and opacity in light/dark mode, solid CSD, fullscreen, High Contrast and with Popovers enabled or disabled.
+
+[Release](https://github.com/IganKuhz/kashira/releases/tag/v1.1.1) · [Compare with 1.1.0](https://github.com/IganKuhz/kashira/compare/v1.1.0...v1.1.1)
 
 ## 1.1.0
 

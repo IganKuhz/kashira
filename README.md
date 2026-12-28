@@ -4,13 +4,18 @@ A GNOME Shell extension that adds transparency and blur integration to GTK4 and 
 
 ## Latest changes
 
+### 1.1.1
+
+- Native blur and translucency for Ptyxis popovers while preserving profile colors.
+- Native menus in fullscreen and High Contrast.
+
 ### 1.1.0
 
 - Independent transparency controls for windows, bars, popovers, dialogs and content areas.
 - Experimental native GTK4 blur with automatic capability detection and BMS fallback integration.
 - Adwaita-aware cards and grouped lists, plus a unified Calculator display background.
 
-[Full release changelog](https://github.com/IganKuhz/kashira/releases/tag/v1.1.0) · [Version history](CHANGELOG.md)
+[Full release changelog](https://github.com/IganKuhz/kashira/releases/tag/v1.1.1) · [Version history](CHANGELOG.md)
 
 ## Requirements
 

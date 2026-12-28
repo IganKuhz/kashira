@@ -15,6 +15,7 @@
         --ag-native-popover-blur: none;
     }
 
+    window.ptyxis-window:not(.fullscreen):not(.osd) popover:not(.osd):not(.touch-selection):not(.magnifier) > contents,
     window:not(.fullscreen):not(.about):not(.aboutdialog):not(.messagedialog):not(.alert):not(.message):not(.ptyxis-window):not(.solid-csd):not(.osd):not(.devel) popover:not(.osd):not(.touch-selection):not(.magnifier) > contents {
         backdrop-filter: var(--ag-native-popover-blur, none);
     }
