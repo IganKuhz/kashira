@@ -20,7 +20,13 @@ Adwaita builds cards, boxed preference lists and content lists from the semantic
 
 ## Reading preset values
 
-The [preset table](../README.md#transparency-and-accent-color) lists opacity per background layer, not the final opacity on screen. For two layers, combined opacity is `1 − (1 − base opacity) × (1 − top opacity)`.
+| Preset | Light: surfaces / raised bars / content | Dark: surfaces / raised bars / content |
+| --- | --- | --- |
+| Clear | 75% / 80% / 55% | 84% / 88% / 50% |
+| Misty (default) | 80% / 85% / 60% | 88% / 91% / 55% |
+| Clouded | 85% / 90% / 65% | 92% / 94% / 60% |
+
+These values are opacity per background layer, not the final opacity on screen. Content values apply only when Content areas is enabled. For two layers, combined opacity is `1 − (1 − base opacity) × (1 − top opacity)`.
 
 For example, an 80% opaque window and a single 60% content layer yield 92% combined opacity where they overlap. A sidebar showing only the window stays at 80%. A raised bar is also more opaque where it overlaps the window. The actual colors and perceived contrast depend on the surface colors and the backdrop.
 
