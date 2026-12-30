@@ -1,0 +1,128 @@
+diff --git a/data/resources/style.css b/data/resources/style.css
+index 29f0f21..47ecca8 100644
+--- a/data/resources/style.css
++++ b/data/resources/style.css
+@@ -1,6 +1,15 @@
+ @import 'edit.css';
+ @import 'edit_crop.css';
+ 
++/* Fallback canvas background behind opaque images; themes can override it. */
++imageview {
++  background-color: #fafafb;
++}
++@media (prefers-color-scheme: dark) {
++  imageview {
++    background-color: #222226;
++  }
++}
+ :root {
+   --osd-background-color: rgba(240, 240, 240, 0.75);
+ }
+diff --git a/src/widgets/image.rs b/src/widgets/image.rs
+index b454e81..215fc12 100644
+--- a/src/widgets/image.rs
++++ b/src/widgets/image.rs
+@@ -169,6 +169,7 @@ mod imp {
+         #[property(get)]
+         pub(super) is_loaded: Cell<bool>,
+         pub(super) background_color: RefCell<Option<gdk::RGBA>>,
++        pub(super) has_transparency: Cell<bool>,
+         pub(super) fixed_background_color: RefCell<Option<gdk::RGBA>>,
+         /// Animations disabled
+         pub(super) still: Cell<bool>,
+diff --git a/src/widgets/image/background_color.rs b/src/widgets/image/background_color.rs
+index f139a84..6678722 100644
+--- a/src/widgets/image/background_color.rs
++++ b/src/widgets/image/background_color.rs
+@@ -31,8 +31,18 @@ impl imp::LpImage {
+     }
+ 
+     pub(super) fn set_background_color(&self, color: Option<gdk::RGBA>) {
++        if color.is_none() {
++            self.has_transparency.set(false);
++        }
+         self.background_color.replace(color);
+     }
++    /// Whether the image itself needs an opaque matte.
++    ///
++    /// Transparent images keep their contrast background, while opaque images
++    /// let the surrounding content surface show through.
++    pub(super) fn uses_opaque_background(&self) -> bool {
++        self.fixed_background_color.borrow().is_some() || self.has_transparency.get()
++    }
+ 
+     pub fn default_background_color() -> gdk::RGBA {
+         if adw::StyleManager::default().is_dark() {
+@@ -67,6 +77,7 @@ impl imp::LpImage {
+         // Shortcut for formats that don't support transparency
+         if !obj.metadata().is_potentially_transparent() {
+             tracing::trace!("This format does not support transparency");
++            self.has_transparency.set(false);
+             return Some(Self::default_background_color());
+         }
+ 
+@@ -100,7 +111,7 @@ impl imp::LpImage {
+         let alternate_color = Self::alternate_background_color();
+         let default_color = Self::default_background_color();
+ 
+-        gio::spawn_blocking(move || {
++        let (color, has_transparency) = gio::spawn_blocking(move || {
+             let mut has_transparency = false;
+             let mut bytes_iter = bytes.iter();
+             // Number of transparent pixels
+@@ -152,7 +163,7 @@ impl imp::LpImage {
+ 
+             if !has_transparency {
+                 tracing::trace!("This image does not have transparency");
+-                return Some(default_color);
++                return (default_color, false);
+             }
+ 
+             let n_pixels = texture.width() * texture.height();
+@@ -166,14 +177,17 @@ impl imp::LpImage {
+             tracing::trace!("Total: {n_pixels}, transparent: {completely_transparent}, bad contrast: {bad_contrast}");
+             tracing::trace!("Amount bad contrast: {part_bad_contrast}");
+ 
+-            if part_bad_contrast > BACKGROUND_GUESS_LOW_CONTRAST_TRHESHOLD {
+-                Some(alternate_color)
++            let color = if part_bad_contrast > BACKGROUND_GUESS_LOW_CONTRAST_TRHESHOLD {
++                alternate_color
+             } else {
+-                Some(default_color)
+-            }
++                default_color
++            };
++            (color, true)
+         })
+         .await
+-        .ok()?
++        .ok()?;
++        self.has_transparency.set(has_transparency);
++        Some(color)
+     }
+ }
+ 
+diff --git a/src/widgets/image/rendering.rs b/src/widgets/image/rendering.rs
+index 8993d25..27bc0cb 100644
+--- a/src/widgets/image/rendering.rs
++++ b/src/widgets/image/rendering.rs
+@@ -94,11 +94,14 @@ impl WidgetImpl for imp::LpImage {
+         // It might help to read the following code from bottom to top
+         snapshot.save();
+ 
+-        // Add background
+-        snapshot.append_color(
+-            &self.background_color(),
+-            &graphene::Rect::new(0., 0., widget_width as f32, widget_height as f32),
+-        );
++        // Paint the background only when the image needs an opaque matte.
++        // Otherwise, the content surface behind the widget shows through.
++        if self.uses_opaque_background() {
++            snapshot.append_color(
++                &self.background_color(),
++                &graphene::Rect::new(0., 0., widget_width as f32, widget_height as f32),
++            );
++        }
+ 
+         // Apply the scrolling position to the image
+         let hadj: gtk::Adjustment = obj.hadj();

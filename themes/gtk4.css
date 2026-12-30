@@ -237,12 +237,18 @@ window.notes-window listview.notes-box {
     background: transparent;
 }
 
-/* Loupe — keep the image canvas glass in wide and compact layouts. */
+/* Loupe — the image canvas shares the content surface in normal contrast.
+ * Opaque images let this background show; transparent images keep their
+ * opaque contrast matte painted by Loupe. */
 @media (prefers-contrast: no-preference) {
     window:not(.fullscreen) toolbarview > multi-layout-view > overlay-split-view > widget.content-pane:not(.overlay-pane):not(.sidebar-pane),
-    window:not(.fullscreen) .image-view,
-    window:not(.fullscreen) imageview {
+    window:not(.fullscreen) .image-view {
         background-color: transparent;
+        background-image: none;
+    }
+
+    window:not(.fullscreen) imageview {
+        background-color: var(--ag-content-bg-color, @view_bg_color);
         background-image: none;
     }
 }

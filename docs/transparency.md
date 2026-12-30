@@ -13,6 +13,7 @@ Kashira changes the material of selected surfaces. Adwaita still defines the int
 ## Content and navigation
 
 **Surfaces → Content areas** is off by default. When enabled, a supported content pane paints just one translucent layer over the window; its internal file or list views let that layer show through. A sidebar can continue to show the window background. This makes the content distinct without relying on duplicate layers.
+Loupe's image canvas follows the same content surface: opaque images let the content background show around and behind them, while images with transparency keep Loupe's opaque contrast matte. Fullscreen and High Contrast keep the native canvas. Loupe itself paints an opaque canvas behind images, so Kashira alone cannot remove that background without the complementary [Loupe 51.2 patch](../patches/README.md); applying it is optional and requires rebuilding Loupe.
 
 ## Cards and grouped lists
 
@@ -40,7 +41,7 @@ The current stylesheet requires GTK 4.20 or later in each application: custom pr
 
 `themes/gtk4.css` controls opacity and backgrounds; `themes/native-blur.css` requests native backdrop blur. Keep their window, dialog, popover, fullscreen and High Contrast exclusions aligned when changing a surface. Exceptions must be deliberate: Ptyxis keeps its profile-owned window colors and opacity, but its main window may request blur when the profile itself is transparent. Its popovers use the Popovers opacity and native blur settings while retaining the profile's `--popover-bg-color` and foreground colors, including in solid-CSD windows. Fullscreen and High Contrast retain native menus.
 
-Give a supported content pane one background layer. In the Nautilus file chooser, the right-hand header, file slot and footer use `--ag-content-bg-color` together; the sidebar does not. Do not clear a document, image, terminal or file-view child merely to force blur through an opaque content surface. Check light, dark, High Contrast, fullscreen and backdrop states after changing app-specific selectors.
+Give a supported content pane one background layer. In the Nautilus file chooser, the right-hand header, file slot and footer use `--ag-content-bg-color` together; the sidebar does not. For Loupe, give `imageview` the same content background once and keep `content-pane` transparent to avoid stacking layers; the canvas itself must not paint an opaque matte behind opaque images. Do not clear a document, image, terminal or file-view child merely to force blur through an opaque content surface. Check light, dark, High Contrast, fullscreen and backdrop states after changing app-specific selectors.
 
 ## Blur methods
 

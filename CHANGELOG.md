@@ -2,6 +2,25 @@
 
 Version history for the Kashira GNOME Shell extension.
 
+## 1.1.2 - 2026-12-29
+
+### Fixed
+
+- Made Loupe's image canvas follow the Content areas surface and active preset opacity in light and dark mode.
+- Kept Loupe's canvas opaque when Content areas is disabled, preserved its opaque contrast matte for images with transparency, and left fullscreen and High Contrast native.
+- Added a complementary Loupe 51.2 patch so opaque images let the styled canvas show through; Kashira alone cannot remove Loupe's opaque canvas without rebuilding Loupe.
+
+### Documentation
+
+- Documented Loupe's canvas behavior, its opaque matte for transparent images and the CSS layer contract in the transparency guide.
+- Added application and build instructions for the Loupe 51.2 patch and clarified its relationship with Kashira.
+
+### Tests
+
+- Added GTK regression coverage for Loupe's canvas in light and dark mode with Content areas enabled and disabled, fullscreen and High Contrast.
+
+[Release](https://github.com/IganKuhz/kashira/releases/tag/v1.1.2) · [Compare with 1.1.1](https://github.com/IganKuhz/kashira/compare/v1.1.1...v1.1.2)
+
 ## 1.1.1 - 2026-12-28
 
 ### Fixed

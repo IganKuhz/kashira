@@ -4,18 +4,13 @@ A GNOME Shell extension that adds transparency and blur integration to GTK4 and 
 
 ## Latest changes
 
-### 1.1.1
+### 1.1.2
 
-- Native blur and translucency for Ptyxis popovers while preserving profile colors.
-- Native menus in fullscreen and High Contrast.
+- Made Loupe's image canvas follow the Content areas surface in light and dark mode.
+- Preserved Loupe's opaque contrast matte for transparent images and native canvas in fullscreen and High Contrast.
+- Added a complementary Loupe 51.2 patch with instructions; Kashira alone does not remove Loupe's opaque canvas.
 
-### 1.1.0
-
-- Independent transparency controls for windows, bars, popovers, dialogs and content areas.
-- Experimental native GTK4 blur with automatic capability detection and BMS fallback integration.
-- Adwaita-aware cards and grouped lists, plus a unified Calculator display background.
-
-[Full release changelog](https://github.com/IganKuhz/kashira/releases/tag/v1.1.1) · [Version history](CHANGELOG.md)
+[Version history](CHANGELOG.md)
 
 ## Requirements
 
@@ -36,7 +31,7 @@ Log out and back in, enable **Kashira** in GNOME Extensions, and reopen your app
 ## Settings
 
 - **Transparency:** Clear, Misty (default) or Clouded.
-- **Surfaces:** choose which areas are translucent; content areas are off by default.
+- **Surfaces:** choose which areas are translucent; content areas are off by default. Loupe's canvas requires the optional [Loupe 51.2 patch](patches/README.md); Kashira alone does not change Loupe's opaque canvas.
 - **Accent color:** optionally tint surfaces with GNOME's accent color.
 - **Window blur:** BMS with Frosted Glass or Glacial Veil, or experimental GTK4.
 - **Theme access:** enable for Flatpak applications, then reopen them.
